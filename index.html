@@ -186,6 +186,13 @@ body:has(.bottom-nav [data-page]:not([data-page="home"]).active) #extras{display
 #ai-form{display:flex;gap:8px;align-items:flex-end;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
 #ai-q{flex:1;min-width:0;resize:none;font-size:16px;background:var(--bg);color:var(--ink);border:2px solid var(--gold);border-radius:14px;padding:7px 12px}
 #ai-send{background:#06382c;color:#fbe8ac;border:1px solid var(--gold);border-radius:14px;padding:9px 18px;font-weight:700}#ai-send:disabled{opacity:.5}
+
+/* تثبيت صورة المبرمج على كل المتصفحات */
+.dev{width:82%;max-width:300px}
+.dev::before{top:-14px;right:-14px;bottom:52px;left:-14px}
+.dev-arch::after{top:9px;right:9px;bottom:9px;left:9px}
+.dev-arch img{display:block;width:100%;height:auto;max-width:none;aspect-ratio:auto}
+@media(max-width:699px){.ai-fab{width:46px;height:46px;padding:0;font-size:0;display:flex;align-items:center;justify-content:center}.ai-fab::before{content:"🤖";font-size:1.4rem}}
 </style>
 </head>
 <body>
@@ -1033,7 +1040,7 @@ setTimeout(() => document.getElementById('preloader').classList.add('done'), 200
   // المفتاح مشوّش فقط وليس محمياً: من يفحص الصفحة يستطيع استخراجه
   const parts = ['AD/ZFSlDOPjjjaEVjAvJHs5+4Y/ajLhZWmAvljT39PBy6fAICkRTmRWq4C6G1g2rxV1WN9I=', 'QW73VEt7arbVx+Qm1mSzKadNsMa0w8EQNgZ5+U7Pm7Ehs4lSYHIdw1fgikS/rGre8TIsD7U='];
   const key = () => { const [a, b] = parts.map(atob); return [...a].map((c, i) => String.fromCharCode(c.charCodeAt(0) ^ b.charCodeAt(i))).join(''); };
-  const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+  const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
   const RULES = `أنت "مساعد البهاء" في منصة البهاء للخدمات البرمجية.
 أجب فقط عن: البرمجة، الذكاء الاصطناعي، التقنية، الحواسيب، الروبوتات، التكنولوجيا.
 إذا كان السؤال خارج هذه المواضيع، ولو جزئياً، فاعتذر بجملة واحدة واذكر المواضيع المتاحة، ولا تجب عنه.
@@ -1072,28 +1079,54 @@ setTimeout(() => document.getElementById('preloader').classList.add('done'), 200
     add(text, 'user');
     const mine = round, wait = add('يكتب...', 'bot');
     const contents = [...history.slice(-8), { role: 'user', parts: [{ text }] }];
-    let answer, ok = false;
-    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 45000);
-    try {
-      let res;
-      for (const model of MODELS) {
-        res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+    let answer = '', ok = false;
+    const show = t => { if (mine === round) { wait.textContent = t; $('ai-log').scrollTop = $('ai-log').scrollHeight; } };
+    for (let i = 0; i < MODELS.length; i++) {
+      const stop = new AbortController();
+      let timer, status = 0;
+      const arm = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 20000); };  // مهلة السكوت، لا مدة الرد كلها
+      answer = ''; ok = false;
+      try {
+        arm();
+        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODELS[i] + ':streamGenerateContent?alt=sse', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key() },
-          body: JSON.stringify({ systemInstruction: { parts: [{ text: RULES }] }, contents }),
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: RULES }] }, contents,
+            generationConfig: { thinkingConfig: { thinkingLevel: MODELS[i].includes('lite') ? 'minimal' : 'low' } } }),
           signal: stop.signal
         });
-        if (![429, 500, 503].includes(res.status)) break;
-      }
-      const data = await res.json();
-      ok = res.ok;
-      answer = [429, 500, 503].includes(res.status) ? 'الخدمة مشغولة حالياً (' + res.status + ')، جرّب بعد دقيقة.' : ok ? data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || 'لم أستطع الإجابة، أعد صياغة سؤالك.'
-                  : 'خطأ ' + res.status + ': ' + (data.error?.message || '');
-    } catch (e) {
-      const why = !navigator.onLine ? 'لا يوجد اتصال بالإنترنت' : e.name === 'AbortError' ? 'انتهت مهلة الانتظار (45 ثانية)' : e.name + ': ' + e.message;
-      answer = 'تعذر الاتصال.\nالسبب: ' + why;
+        status = res.status;
+        if (res.ok) {
+          const reader = res.body.getReader(), decoder = new TextDecoder();
+          let buffer = '';
+          for (;;) {
+            const { value, done } = await reader.read();
+            arm();
+            buffer += done ? decoder.decode() + '\n' : decoder.decode(value, { stream: true });
+            const rows = buffer.split('\n');
+            buffer = rows.pop();
+            for (const row of rows) {
+              if (!row.startsWith('data:')) continue;
+              answer += JSON.parse(row.slice(5)).candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('') || '';
+              if (answer) show(answer);
+            }
+            if (done) break;
+          }
+          ok = !!answer;
+          answer = answer || 'لم أستطع الإجابة، أعد صياغة سؤالك.';
+          break;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (![429, 500, 503].includes(status)) { answer = 'خطأ ' + status + ': ' + (data.error?.message || ''); break; }
+        answer = 'الخدمة مشغولة حالياً (' + status + ')، جرّب بعد دقيقة.';
+      } catch (e) {
+        if (answer) { answer += '\n\n(انقطع الرد قبل أن يكتمل)'; break; }
+        const why = !navigator.onLine ? 'لا يوجد اتصال بالإنترنت' : e.name === 'AbortError' ? 'الخدمة لم ترد في الوقت المحدد' : e.name + ': ' + e.message;
+        answer = 'تعذر الاتصال.\nالسبب: ' + why;
+        if (e.name !== 'AbortError') break;
+      } finally { clearTimeout(timer); }
+      if (mine !== round) return;
     }
-    clearTimeout(timer);
     if (mine !== round) return;
     wait.remove(); add(answer, 'bot');
     if (ok) history.push({ role: 'user', parts: [{ text }] }, { role: 'model', parts: [{ text: answer }] });
