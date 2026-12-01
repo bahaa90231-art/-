@@ -194,11 +194,11 @@ body:has(.bottom-nav [data-page]:not([data-page="home"]).active) #extras{display
 .case summary span{flex:1}.case summary::after{content:"+";font-size:1.5rem;color:var(--accent)}.case[open] summary::after{content:"−"}
 .case[open] summary{background:linear-gradient(135deg,var(--deep),var(--green));color:#fbe8ac}.case[open] summary::after{color:#fbe8ac}
 .case-body{padding:16px}.case-body h3{color:var(--accent)}.case-body ul{list-style:none;margin:8px 0 10px}.case-body li::before{content:"✓ ";color:#9a7b24;font-weight:700}.case-body p{color:var(--muted);margin-bottom:14px}
-.ai-fab{position:fixed;left:14px;bottom:136px;z-index:930;background:linear-gradient(#fbe8ac,#c9993f);color:#021f19;border-radius:99px;padding:8px 16px;font-weight:700;box-shadow:0 8px 20px #0005}@media(min-width:960px){.ai-fab{bottom:72px}}
+.ai-fab{background:linear-gradient(#fbe8ac,#c9993f);color:#021f19;border:0;border-radius:99px;padding:8px 14px;font-family:inherit;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:0 8px 20px #0005}
 
 /* الشات المدمج */
 #ai{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;background:var(--bg);color:var(--ink)}#ai[hidden]{display:none}
-@media(min-width:700px){#ai{inset:auto auto 20px 20px;width:420px;height:min(640px,calc(100vh - 40px));border:2px solid var(--gold);border-radius:22px;overflow:hidden;box-shadow:0 24px 60px #0007}}
+@media(min-width:700px){#ai{top:auto;right:20px;bottom:20px;left:auto;width:420px;height:min(640px,calc(100vh - 40px));border:2px solid var(--gold);border-radius:22px;overflow:hidden;box-shadow:0 24px 60px #0007}}
 .ai-head{display:flex;align-items:center;gap:8px;padding:10px 12px;background:linear-gradient(90deg,#021f19,#06382c);color:#fff;border-bottom:3px solid var(--gold)}
 .ai-head div{margin-inline-end:auto;line-height:1.4;min-width:0}.ai-head small{display:block;color:#e9d9a6;font-size:.72rem}.ai-head button{color:#fff;border:1px solid var(--gold);border-radius:10px;padding:3px 10px;font-size:.8rem;white-space:nowrap}
 .ai-mark{font-size:1.6rem}
@@ -217,7 +217,6 @@ body:has(.bottom-nav [data-page]:not([data-page="home"]).active) #extras{display
 .dev::before{top:-14px;right:-14px;bottom:52px;left:-14px}
 .dev-arch::after{top:9px;right:9px;bottom:9px;left:9px}
 .dev-arch img{display:block;width:100%;height:auto;max-width:none;aspect-ratio:auto}
-@media(max-width:699px){.ai-fab{width:46px;height:46px;padding:0;font-size:0;display:flex;align-items:center;justify-content:center}.ai-fab::before{content:"🤖";font-size:1.4rem}}
 </style>
 </head>
 <body>
@@ -284,23 +283,9 @@ body:has(.bottom-nav [data-page]:not([data-page="home"]).active) #extras{display
 
 <button id="scroll-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="العودة للأعلى">↑</button>
 
-<!-- الأدوات العائمة (اقتراح أداة + تواصل اجتماعي) -->
+<!-- الأدوات العائمة (بهاء شات + تواصل اجتماعي) -->
 <div class="floating-widget-container">
   
-  <!-- نافذة اقتراح أداة -->
-  <div class="idea-window" id="idea-window">
-    <div class="chat-header">
-      <h3>💡 اقترح أداة تقنية</h3>
-    </div>
-    <div class="idea-form-container">
-      <div style="text-align:center; color:var(--muted); font-size:0.85rem;">شاركني فكرة أداة برمجية تحتاجها!</div>
-      <input type="text" id="idea-name" placeholder="اسمك (اختياري)">
-      <input type="text" id="idea-title" placeholder="عنوان الفكرة (مثال: أداة لحساب الفواتير)">
-      <textarea id="idea-desc" placeholder="اشرح الفكرة بالتفصيل..."></textarea>
-      <button onclick="sendIdea()">إرسال الاقتراح</button>
-    </div>
-  </div>
-
   <!-- أيقونات التواصل الاجتماعي -->
   <div class="social-links-box" id="social-links-box">
     <a href="#" id="social-wa" target="_blank" class="social-icon whatsapp" aria-label="واتساب">
@@ -316,7 +301,7 @@ body:has(.bottom-nav [data-page]:not([data-page="home"]).active) #extras{display
 
   <!-- أزرار التحكم العائمة -->
   <button class="contact-social-btn" onclick="toggleSocialLinks()" title="تواصل معي">📞</button>
-  <button class="floating-btn" id="idea-btn" onclick="toggleIdeaWindow()" title="اقتراح أداة">💡</button>
+  <button type="button" class="ai-fab" id="ai-open">🤖 بهاء شات</button>
 </div>
 
 <div class="bottom-nav"><a class="tab-link" data-page="home" onclick="showPage('home')">الرئيسية</a><a class="tab-link" data-page="services" onclick="showPage('services')">الخدمات</a><a class="tab-link" data-page="about" onclick="showPage('about')">من أنا</a><a class="tab-link" data-page="contact" onclick="showPage('contact')">تواصل</a></div>
@@ -908,60 +893,9 @@ window.addEventListener('scroll', () => {
 }, { passive:true });
 
 /* ============ أدوات الاقتراح والتواصل العائمة ============ */
-window.toggleIdeaWindow = function() {
-  const ideaWindow = document.getElementById('idea-window');
-  const btn = document.getElementById('idea-btn');
-  ideaWindow.classList.toggle('open');
-  btn.classList.toggle('active');
-  if(ideaWindow.classList.contains('open')) {
-    btn.innerHTML = '✕';
-  } else {
-    btn.innerHTML = '💡';
-  }
-};
-
 window.toggleSocialLinks = function() {
   const box = document.getElementById('social-links-box');
   box.classList.toggle('open');
-};
-
-window.sendIdea = async function() {
-  const name = document.getElementById('idea-name').value.trim() || 'زائر';
-  const title = document.getElementById('idea-title').value.trim();
-  const desc = document.getElementById('idea-desc').value.trim();
-  
-  if(!title || !desc) {
-    alert('يرجى كتابة عنوان الفكرة ووصفها.');
-    return;
-  }
-  
-  const btn = document.querySelector('.idea-form-container button');
-  const originalBtn = btn.innerHTML;
-  btn.disabled = true;
-  btn.innerHTML = 'جارٍ الإرسال...';
-  
-  try {
-    const vid = getVisitorId();
-    await addDoc(collection(db, "tech_ideas"), {
-      name: name,
-      title: title,
-      description: desc,
-      userId: vid, // ربط الاقتراح بمعرف المتصفح
-      read: false,
-      createdAt: serverTimestamp()
-    });
-    
-    alert('✅ تم استلام اقتراحك بنجاح! شكراً لك.');
-    document.getElementById('idea-title').value = '';
-    document.getElementById('idea-desc').value = '';
-    toggleIdeaWindow(); // إغلاق النافذة
-  } catch(err) {
-    console.error(err);
-    alert('❌ حدث خطأ أثناء الإرسال.');
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = originalBtn;
-  }
 };
 
 // إخفاء شاشة التحميل بعد تحميل كل شيء
@@ -1081,7 +1015,6 @@ setTimeout(() => document.getElementById('preloader').classList.add('done'), 200
   draw();
 })();
 </script>
-<button type="button" class="ai-fab" id="ai-open">🤖 اسأل المساعد</button>
 <div id="ai" role="dialog" aria-modal="true" aria-label="مساعد البهاء" hidden>
  <div class="ai-head"><span class="ai-mark">🤖</span><div><b>مساعد البهاء</b><small>برمجة وذكاء اصطناعي وتقنية</small></div><button type="button" id="ai-new">محادثة جديدة</button><button type="button" id="ai-close" aria-label="إغلاق">✕</button></div>
  <div id="ai-log" aria-live="polite"></div>
